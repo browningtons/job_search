@@ -5,7 +5,7 @@
 ### Objective  
 Analyze user flow through the marketplace funnel — **Search → Listing View → Reservation → Payment** — to measure conversion efficiency and identify friction points.
 
-**Key Metrics** 
+**Key Metrics (2023)** 
 
 - **Unique Users**: 7,164
 - **Search → View**:  49%
@@ -17,7 +17,7 @@ Analyze user flow through the marketplace funnel — **Search → Listing View �
 
 ### Recommendations  
 
-#### 1. Improve search relevance & simplify the booking page
+#### 1a. Improve search relevance & 1b. simplify the booking page
 **Problem:** Some users start a search but don’t move to listings, some click on listings but do not book a reservation. 
 **Why it matters:** Even a small lift in this step multiplies through the rest of the funnel.  
 
