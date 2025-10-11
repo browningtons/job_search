@@ -10,7 +10,8 @@ Analyze user flow through the marketplace funnel — **Search → Listing View �
 - **Unique Users**: 7,164
 - **Search → View**:  49%
 - **View → Book**:   33%
-- **Search → Paid**: 16% 
+- **Search → Paid**: 16%
+- **Median time Search → Paid:** 19.9 hours  
 
 ---
 
@@ -18,7 +19,6 @@ Analyze user flow through the marketplace funnel — **Search → Listing View �
 
 #### 1. Improve search relevance & simplify the booking page
 **Problem:** Some users start a search but don’t move to listings, some click on listings but do not book a reservation. 
-
 **Why it matters:** Even a small lift in this step multiplies through the rest of the funnel.  
 
 **What to test**  
@@ -42,13 +42,10 @@ Analyze user flow through the marketplace funnel — **Search → Listing View �
 ---
 
 #### 2. Re-engage users who searched but didn’t book
-
 **Problem**: Many users perform searches but never return, missing out on listings they might have liked.
-
 **Why it matters**: Re-engagement improves lifetime value by converting “cold” searchers into active users without new acquisition costs.
 
 **What to test**
-
 - Send personalized reminder emails or push notifications showing listings similar to what they viewed.
 - Add “Saved searches” or “Recently viewed” modules for easy return.
 - Test discount or promo prompts (“10% off if you book within 24 hours”).
@@ -66,8 +63,14 @@ What additional data would strengthen confidence?
 
 - More traffic sources, UTM, device, pricing, payment failure codes, sales regions, reservation type
 
-## Exploratory Analysis
+## Exploratory Analysis (highlights)
+**Funnel snapshot:** Search→Booked = **20.4%** vs **View→Book = 33%**.  
+
+Note: Rates use different denominators by design (see *Definitions*).
+
 Size and scope of the data: Search → Booked Conversion Rate: 20.4%
+
+**Payment stability:** Monthly **Paid Rate ≥94%** across 2023.
 
 ![marketplace_funnel](https://github.com/user-attachments/assets/587052d0-fed1-4150-bd55-7b3859ab5bb0)
 
@@ -100,6 +103,8 @@ Median time from Search → Paid: 19.9 hours. What can we most control here?
 
 ![median_hours_to_paid](https://github.com/user-attachments/assets/7b23cd7a-3a35-42ad-8a7a-0760ca1abc5c)
 
+Portfolio size does not seem to matter with this dataset
 
+![host_efficiency](https://github.com/user-attachments/assets/a6b6d83a-7171-4509-ac54-1d7b9a109724)
 
 
