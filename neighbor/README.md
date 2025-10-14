@@ -1,4 +1,4 @@
-# The Challenge
+# Neighbor.com - The Challenge
 ## Data Team At-Home Assignment - Overview
 You’ve been provided with four datasets representing activity from our marketplace platform.
 Your task is to analyze the conversion funnel from search to successful payment and provide
