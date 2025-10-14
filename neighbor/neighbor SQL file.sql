@@ -1,38 +1,33 @@
-
 -- Neighbor Marketplace Funnel — SQL Companion
 -- Author: Paul Brown
 -- Date: 2025-10-14
 --
 -- Purpose
---   Replicate the core steps from the Python notebook using SQL only,
---   so the analysis can run end‑to‑end in a warehouse (Snowflake/BigQuery/Postgres).
+--   End-to-end funnel analysis using SQL to measure user flow through
+--   Search → View → Book → Paid stages and calculate conversion rates,
+--   weekly trends, and time-to-conversion metrics by first channel.
 --
--- Assumptions
---   • Tables provided by the take‑home:
---       - all_search_events            
---       - view_listing_detail_events   
---       - reservations                 
---       - amplitude_user_ids           
+-- Source Tables
+--   • all_search_events
+--   • view_listing_detail_events
+--   • reservations
+--   • amplitude_user_ids
 --
--- How to use
---   1) Replace SCHEMA.TABLE names below if your tables live elsewhere.
---   2) Uncomment one SELECT at a time to materialize outputs, or wrap
---      the CTEs in CREATE TABLE / CREATE TEMP TABLE as desired.
---   3) Set the analysis window with the DATE parameters.
---
--- Outputs
---   A) funnel_user_summary       — per‑user flags & timestamps for Search → View → Book → Paid
---   B) funnel_overall            — counts & conversion rates across the window
---   C) funnel_by_week            — weekly counts/CR to visualize trends
---   D) view_to_book_latency      — distribution of time from first view → first book
---   E) host_portfolio_efficiency — bookings per 1,000 views by host portfolio size bucket
+-- Usage
+--   1) Update schema/table references as needed.
+--   2) Set analysis dates in the params CTE.
+--   3) Uncomment a final SELECT to view results:
+--        • funnel_user_summary          – per-user funnel timestamps & flags
+--        • funnel_overall               – overall conversion metrics
+--        • funnel_by_week               – weekly conversion trends
+--        • funnel_by_channel            – conversion by first attribution channel
+--        • search_to_paid_latency       – median and p90 hours from search → paid
 --
 -- Notes
---   • This script should run with minimal edits on Snowflake/BigQuery/Postgres.
---   • If your event columns are named differently, search/replace the column names in the base CTEs.
+--   • Works on Snowflake, BigQuery, or Postgres with minimal syntax changes.
+--   • Replace column names in base CTEs if your dataset differs.
 
 -- Parameters
--- ==============================
 -- Set your analysis window here
 
 WITH
@@ -42,7 +37,6 @@ params AS (
     DATE '2023-12-31' AS end_date,
     30 AS window_days -- conversion window after a search
 ),
-
 
 -- Get IDs
 id_map AS (
@@ -200,74 +194,64 @@ view_to_book_latency AS (
     AND f.first_book_ts >= f.first_view_ts
 ),
 
--- ==============================
--- Host portfolio efficiency (bookings per 1,000 views)
--- Requires host_id on view events and listing_id on reservations.
--- ==============================
-host_views AS (
-  SELECT
-    v.host_id,
-    COUNT(*) AS views
-  FROM view_events v
-  WHERE v.host_id IS NOT NULL
-  GROUP BY 1
+-- derive each user's first channel (earliest attribution on views)
+first_channel AS (
+  SELECT user_id, first_attribution_source AS first_channel
+  FROM (
+    SELECT
+      v.user_id,
+      v.first_attribution_source,
+      v.event_ts,
+      ROW_NUMBER() OVER (PARTITION BY v.user_id ORDER BY v.event_ts) AS rn
+    FROM view_events v
+    WHERE v.user_id IS NOT NULL
+      AND v.first_attribution_source IS NOT NULL
+  ) t
+  WHERE rn = 1
 ),
-host_bookings AS (
+
+-- enrich funnel with channel + time from search to paid (hours)
+funnel_user_summary_with_channel AS (
   SELECT
-    COALESCE(v.host_id, NULL) AS host_id,
-    COUNT(DISTINCT r.reservation_id) AS bookings
-  FROM reservation_events r
-  LEFT JOIN view_events v
-    ON r.listing_id = v.listing_id             -- assumes listing_id is stable between tables
-  WHERE COALESCE(v.host_id, NULL) IS NOT NULL
-  GROUP BY 1
+    f.*,
+    fc.first_channel,
+    CASE
+      WHEN f.first_paid_at IS NOT NULL AND f.first_search_ts IS NOT NULL
+      THEN EXTRACT(EPOCH FROM (f.first_paid_at - f.first_search_ts)) / 3600.0
+      ELSE NULL
+    END AS hours_search_to_paid
+  FROM funnel_user_summary f
+  LEFT JOIN first_channel fc
+    USING (user_id)
 ),
-host_portfolio AS (
+
+-- conversion by first channel
+funnel_by_channel AS (
   SELECT
-    host_id,
-    COUNT(DISTINCT listing_id) AS listings
-  FROM view_events
-  WHERE host_id IS NOT NULL
+    COALESCE(first_channel, 'unknown') AS first_channel,
+    COUNT(*) AS users_searched,
+    SUM(viewed_after_search) AS users_viewed,
+    SUM(booked_after_search) AS users_booked,
+    SUM(paid_after_search) AS users_paid,
+    1.0 * SUM(viewed_after_search) / NULLIF(COUNT(*), 0) AS cr_search_to_view,
+    1.0 * SUM(booked_after_search) / NULLIF(SUM(viewed_after_search), 0) AS cr_view_to_book,
+    1.0 * SUM(paid_after_search)   / NULLIF(COUNT(*), 0) AS cr_search_to_paid,
+    PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY hours_search_to_paid) AS p50_hours_search_to_paid,
+    PERCENTILE_CONT(0.90) WITHIN GROUP (ORDER BY hours_search_to_paid) AS p90_hours_search_to_paid
+  FROM funnel_user_summary_with_channel
   GROUP BY 1
+  ORDER BY 1
 ),
-host_portfolio_efficiency AS (
+
+-- overall latency (no channel), looking for median and percentiles
+search_to_paid_latency AS (
   SELECT
-    hv.host_id,
-    hp.listings,
-    hv.views,
-    COALESCE(hb.bookings,0) AS bookings,
-    1000.0 * COALESCE(hb.bookings,0) / NULLIF(hv.views,0) AS bookings_per_1000_views,
-    -- bucket by 10s: 1–10, 11–20, etc.
-    CONCAT( ( ( (hp.listings - 1) / 10 ) * 10 + 1 ), '-', ( ( (hp.listings - 1) / 10 ) * 10 + 10 ) ) AS listing_bucket
-  FROM host_views hv
-  LEFT JOIN host_bookings hb USING (host_id)
-  LEFT JOIN host_portfolio hp USING (host_id)
+    COUNT(*) AS n_users_with_paid,
+    PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY hours_search_to_paid) AS p50_hours_search_to_paid,
+    PERCENTILE_CONT(0.90) WITHIN GROUP (ORDER BY hours_search_to_paid) AS p90_hours_search_to_paid
+  FROM funnel_user_summary_with_channel
+  WHERE hours_search_to_paid IS NOT NULL
 )
 
--- ==============================
--- SELECT the output you want to materialize:
--- ==============================
-
--- Overall funnel (counts & conversion rates)
--- SELECT * FROM funnel_overall;
-
--- Weekly trend
--- SELECT * FROM funnel_by_week;
-
--- Latency distribution stats
--- SELECT
---   COUNT(*) AS n,
---   PERCENTILE_CONT(hours_view_to_book, 0.50) OVER () AS p50_hours,
---   PERCENTILE_CONT(hours_view_to_book, 0.90) OVER () AS p90_hours
--- FROM view_to_book_latency;
-
--- Host portfolio efficiency (mean by bucket)
--- SELECT
---   listing_bucket,
---   AVG(bookings_per_1000_views) AS mean_bookings_per_1000_views,
---   COUNT(*) AS n_hosts
--- FROM host_portfolio_efficiency
--- GROUP BY 1
--- ORDER BY 1;
 
 
