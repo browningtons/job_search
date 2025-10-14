@@ -20,6 +20,5 @@ Each project reflects my standard working rhythm: decision-first framing, transp
 
 ## Contact
 **Email:** [thegoldendata@gmail.com](mailto:thegoldendata@gmail.com)  
-**LinkedIn:** [linkedin.com/in/paulbrowningtons](https://www.linkedin.com/in/paulbrowningtons/)  
+**LinkedIn:** [linkedin.com/in/paulbrowningtons](https://www.linkedin.com/in/paulbrowningtons/)
 **Company:** Golden Data LLC
-**Location:** Ogden, UT
