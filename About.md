@@ -1,9 +1,10 @@
-# Paul Brown — Lead Data Analyst / Business Intelligence Leadership
-**Decision-first analytics.** I build reliable data products that change behavior.
+# Paul Brown — Lead Data Analyst / Business Intelligence Leadership  
+**Decision-first analytics.** Turning data into decisions that drive clarity, action, and measurable impact.
 
 ## Purpose
-This repository hosts selected **case studies, technical assessments, and work samples** from analytics and data-science interviews.  
-Each project reflects my standard working rhythm: decision-first framing, transparent methodology, reproducible code, and clear business impact.
+This repository collects **case studies, take-home challenges, and technical assessments** that reflect how I work:  
+start with the decision, design with transparency, and deliver insight that changes behavior.  
+Each project is a small window into how I combine analytical rigor with practical business context.
 
 ## Signature Work
 - **Tableau & Power BI Migration @ Scale** — 1,200 users | governance + cost savings  
