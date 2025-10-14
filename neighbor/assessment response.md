@@ -6,8 +6,6 @@
 **Author:** Paul Brown  
 **Date:** October 10, 2025
 
-If you'd like to look at the SQL companion click ![here]((https://github.com/browningtons/job_search/blob/main/neighbor/neighbor%20SQL%20companion.sql))  
-
 ### Objective  
 Analyze user flow through the marketplace funnel — **Search → Listing View → Reservation → Payment** — to measure conversion efficiency and identify friction points.
 
