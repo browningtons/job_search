@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="assets/neighbor_logo.png" alt="Neighbor Logo" width="240"/>
+</p>
+
 ## Marketplace Funnel Analysis - Assessment Response  
 **Author:** Paul Brown  
 **Date:** October 10, 2025
